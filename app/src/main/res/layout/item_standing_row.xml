@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutStandingRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_selector"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="9dp"
+    android:paddingBottom="9dp"
+    android:paddingEnd="8dp">
+
+    <!-- Left Qualification / Relegation Zone Stripe -->
+    <View
+        android:id="@+id/viewZoneIndicator"
+        android:layout_width="3dp"
+        android:layout_height="22dp"
+        android:layout_marginEnd="5dp"
+        android:background="@color/zone_ucl" />
+
+    <!-- Rank -->
+    <TextView
+        android:id="@+id/tvRank"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="1"
+        android:textColor="@color/accent_green"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Team Logo -->
+    <ImageView
+        android:id="@+id/imgTeamLogo"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="6dp"
+        android:contentDescription="Logo CLB"
+        android:src="@drawable/ic_soccer" />
+
+    <!-- Team Name (Spacious flexible width) -->
+    <TextView
+        android:id="@+id/tvTeamName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Manchester City"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Stats: ST (Played) -->
+    <TextView
+        android:id="@+id/tvPlayed"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="9"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- Stats: T (Won) -->
+    <TextView
+        android:id="@+id/tvWon"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="7"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- Stats: H (Draw) -->
+    <TextView
+        android:id="@+id/tvDraw"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="2"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- Stats: B (Lost) -->
+    <TextView
+        android:id="@+id/tvLost"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="0"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- Stats: HS (Goal Diff) -->
+    <TextView
+        android:id="@+id/tvDiff"
+        android:layout_width="26dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="+11"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp" />
+
+    <!-- Stats: Đ (Points) -->
+    <TextView
+        android:id="@+id/tvPoints"
+        android:layout_width="28dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="23"
+        android:textColor="@color/text_green"
+        android:textSize="12.5sp"
+        android:textStyle="bold" />
+
+    <!-- Form Guide (5 mini dots) -->
+    <LinearLayout
+        android:id="@+id/layoutForm"
+        android:layout_width="44dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/dotForm1"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/bg_form_win" />
+
+        <View
+            android:id="@+id/dotForm2"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/bg_form_win" />
+
+        <View
+            android:id="@+id/dotForm3"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/bg_form_draw" />
+
+        <View
+            android:id="@+id/dotForm4"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/bg_form_loss" />
+
+        <View
+            android:id="@+id/dotForm5"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:background="@drawable/bg_form_win" />
+    </LinearLayout>
+
+</LinearLayout>

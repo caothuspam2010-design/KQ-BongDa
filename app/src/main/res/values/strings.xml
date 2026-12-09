@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name">KQ Bóng Đá</string>
+    <string name="app_tagline">Tỷ Số Trực Tuyến • Giờ VN (GMT+7)</string>
+
+    <!-- Navigation / Tabs -->
+    <string name="tab_matches">Trận Đấu</string>
+    <string name="tab_standings">BXH</string>
+    <string name="tab_schedule">Lịch Đấu</string>
+    <string name="tab_info">Thông Tin</string>
+
+    <!-- Leagues -->
+    <string name="league_premier_league">Ngoại Hạng Anh</string>
+    <string name="league_champions_league">Cúp C1 Châu Âu</string>
+    <string name="league_la_liga">La Liga</string>
+    <string name="league_serie_a">Serie A</string>
+    <string name="league_bundesliga">Bundesliga</string>
+    <string name="league_ligue_1">Ligue 1</string>
+    <string name="league_europa_league">Cúp C2 Châu Âu</string>
+    <string name="league_fa_cup">Cúp FA</string>
+
+    <!-- Match Status -->
+    <string name="status_live">TRỰC TIẾP</string>
+    <string name="status_finished">KẾT THÚC</string>
+    <string name="status_halftime">HẾT HIỆP 1</string>
+    <string name="status_upcoming">CHƯA ĐÁ</string>
+
+    <!-- Standings Headers -->
+    <string name="col_rank">#</string>
+    <string name="col_team">CLB</string>
+    <string name="col_played">ST</string>
+    <string name="col_won">T</string>
+    <string name="col_draw">H</string>
+    <string name="col_lost">B</string>
+    <string name="col_diff">HS</string>
+    <string name="col_points">Đ</string>
+
+    <!-- Actions & Prompts -->
+    <string name="search_hint">Tìm CLB (VD: Arsenal, Real, MU, Barca...)</string>
+    <string name="loading">Đang tải dữ liệu bóng đá...</string>
+    <string name="no_matches">Chưa có trận đấu nào trong ngày này</string>
+    <string name="no_standings">Đang cập nhật bảng xếp hạng</string>
+    <string name="refresh">Làm mới</string>
+    <string name="check_update">Cập nhật</string>
+    <string name="match_detail_title">Chi Tiết Trận Đấu</string>
+    <string name="events_timeline">Diễn biến trận đấu</string>
+    <string name="no_events">Chưa có dữ liệu bàn thắng hoặc thẻ phạt chi tiết</string>
+</resources>
