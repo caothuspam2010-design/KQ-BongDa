@@ -12,6 +12,7 @@ import com.kqbongda.live.model.Match;
 import com.kqbongda.live.model.MatchEvent;
 import com.kqbongda.live.model.MatchStatItem;
 import com.kqbongda.live.model.StandingItem;
+import com.kqbongda.live.util.GoalScorerFormatter;
 import com.kqbongda.live.util.MatchEventTranslator;
 import com.kqbongda.live.util.TimeUtils;
 
@@ -372,6 +373,8 @@ public class FootballApiClient {
                         }
 
                         Map<String, String> teamIdMap = new HashMap<>();
+                        String homeTeamId = "";
+                        String awayTeamId = "";
 
                         if (comp.has("competitors") && comp.get("competitors").isJsonArray()) {
                             JsonArray competitors = comp.getAsJsonArray("competitors");
@@ -386,6 +389,9 @@ public class FootballApiClient {
                                 if (!cObj.has("team") || !cObj.get("team").isJsonObject())
                                     continue;
                                 JsonObject teamObj = cObj.getAsJsonObject("team");
+                                if (teamId.isEmpty()) {
+                                    teamId = safeString(teamObj, "id", "");
+                                }
                                 String tName = safeString(teamObj, "displayName", "");
                                 String sName = safeString(teamObj, "shortDisplayName", tName);
                                 String logo = extractLogoFromTeam(teamObj);
@@ -395,11 +401,13 @@ public class FootballApiClient {
                                 }
 
                                 if ("home".equalsIgnoreCase(homeAway)) {
+                                    homeTeamId = teamId;
                                     match.setHomeTeamName(tName);
                                     match.setHomeTeamShortName(sName);
                                     match.setHomeTeamLogo(logo);
                                     match.setHomeScore(score);
                                 } else {
+                                    awayTeamId = teamId;
                                     match.setAwayTeamName(tName);
                                     match.setAwayTeamShortName(sName);
                                     match.setAwayTeamLogo(logo);
@@ -408,17 +416,18 @@ public class FootballApiClient {
                             }
                         }
 
-                        // Extract goal scorers & cards from competition details
+                        // Extract goal scorers separated by Home / Away & cards from competition details
                         if (comp.has("details") && comp.get("details").isJsonArray()) {
                             JsonArray details = comp.getAsJsonArray("details");
                             List<MatchEvent> eventsList = new ArrayList<>();
-                            StringBuilder goalSummary = new StringBuilder();
+                            GoalScorerFormatter scorerFormatter = new GoalScorerFormatter();
 
                             for (JsonElement dElem : details) {
                                 if (!dElem.isJsonObject())
                                     continue;
                                 JsonObject dObj = dElem.getAsJsonObject();
                                 boolean isScoring = safeBool(dObj, "scoringPlay");
+                                boolean isShootout = safeBool(dObj, "shootout");
                                 boolean isOwnGoal = safeBool(dObj, "ownGoal");
                                 boolean isPenalty = safeBool(dObj, "penaltyKick");
                                 boolean isYellow = safeBool(dObj, "yellowCard");
@@ -443,18 +452,15 @@ public class FootballApiClient {
                                 }
                                 String teamName = getOrDefaultCompat(teamIdMap, teamId, "");
                                 String scorerDisplay = !athleteName.isEmpty() ? athleteName : (!teamName.isEmpty() ? teamName : "Cầu thủ");
-                                String goalTag = isOwnGoal ? " (OG)" : (isPenalty ? " (P)" : "");
 
-                                if (isScoring) {
+                                if (isScoring && !isShootout) {
                                     String desc = (isOwnGoal ? "🤦♂️ Phản lưới nhà! " : (isPenalty ? "⚽ Bàn thắng (Phạt đền)! " : "⚽ Bàn thắng! "))
                                             + scorerDisplay + (!teamName.isEmpty() && !scorerDisplay.equals(teamName) ? " (" + teamName + ")" : "");
                                     eventsList.add(new MatchEvent(clock, "GOAL", desc, teamName));
-                                    if (goalSummary.length() > 0)
-                                        goalSummary.append(" • ");
-                                    goalSummary.append("⚽ ").append(scorerDisplay).append(goalTag);
-                                    if (!clock.isEmpty()) {
-                                        goalSummary.append(" ").append(clock);
-                                    }
+
+                                    boolean isHomeGoal = isHomeTeamMatch(teamId, teamName, homeTeamId, awayTeamId,
+                                            match.getHomeTeamName(), match.getHomeTeamShortName());
+                                    scorerFormatter.addGoal(isHomeGoal, scorerDisplay, clock, isOwnGoal, isPenalty);
                                 } else if (isRed) {
                                     eventsList.add(new MatchEvent(clock, "RED_CARD", "🟥 Thẻ đỏ: " + scorerDisplay, teamName));
                                 } else if (isYellow) {
@@ -465,7 +471,9 @@ public class FootballApiClient {
                             if (!eventsList.isEmpty()) {
                                 match.setEvents(eventsList);
                             }
-                            match.setGoalScorersSummary(goalSummary.toString());
+                            match.setHomeGoalScorers(scorerFormatter.formatHomeScorers());
+                            match.setAwayGoalScorers(scorerFormatter.formatAwayScorers());
+                            match.setGoalScorersSummary(scorerFormatter.formatCombinedSummary());
                         }
                     }
                 }
@@ -630,6 +638,9 @@ public class FootballApiClient {
                 match.setId(eventId);
                 match.setLeagueId(leagueId);
 
+                String summaryHomeTeamId = "";
+                String summaryAwayTeamId = "";
+
                 if (root.has("header") && root.get("header").isJsonObject()) {
                     JsonObject header = root.getAsJsonObject("header");
                     if (header.has("league") && header.get("league").isJsonObject()) {
@@ -655,20 +666,29 @@ public class FootballApiClient {
                                     if (!cElem.isJsonObject())
                                         continue;
                                     JsonObject cObj = cElem.getAsJsonObject();
+                                    String teamId = safeString(cObj, "id", "");
                                     String homeAway = safeString(cObj, "homeAway", "");
                                     String score = safeString(cObj, "score", "-");
                                     if (!cObj.has("team") || !cObj.get("team").isJsonObject())
                                         continue;
                                     JsonObject teamObj = cObj.getAsJsonObject("team");
+                                    if (teamId.isEmpty()) {
+                                        teamId = safeString(teamObj, "id", "");
+                                    }
                                     String tName = safeString(teamObj, "displayName", "");
+                                    String sName = safeString(teamObj, "shortDisplayName", tName);
                                     String logo = extractLogoFromTeam(teamObj);
 
                                     if ("home".equalsIgnoreCase(homeAway)) {
+                                        summaryHomeTeamId = teamId;
                                         match.setHomeTeamName(tName);
+                                        match.setHomeTeamShortName(sName);
                                         match.setHomeTeamLogo(logo);
                                         match.setHomeScore(score);
                                     } else {
+                                        summaryAwayTeamId = teamId;
                                         match.setAwayTeamName(tName);
+                                        match.setAwayTeamShortName(sName);
                                         match.setAwayTeamLogo(logo);
                                         match.setAwayScore(score);
                                     }
@@ -685,8 +705,9 @@ public class FootballApiClient {
                     }
                 }
 
-                // Parse keyEvents
+                // Parse keyEvents & build per-team Home / Away goal scorers
                 List<MatchEvent> events = new ArrayList<>();
+                GoalScorerFormatter summaryScorers = new GoalScorerFormatter();
                 if (root.has("keyEvents") && root.get("keyEvents").isJsonArray()) {
                     JsonArray kEvents = root.getAsJsonArray("keyEvents");
                     for (JsonElement kElem : kEvents) {
@@ -717,9 +738,40 @@ public class FootballApiClient {
                             type = "SUB";
                         }
 
+                        String teamId = "";
                         String teamName = "";
                         if (k.has("team") && k.get("team").isJsonObject()) {
-                            teamName = safeString(k.getAsJsonObject("team"), "displayName", "");
+                            JsonObject kTeam = k.getAsJsonObject("team");
+                            teamId = safeString(kTeam, "id", "");
+                            teamName = safeString(kTeam, "displayName", "");
+                        }
+
+                        boolean isScoringPlay = safeBool(k, "scoringPlay");
+                        boolean isShootout = safeBool(k, "shootout");
+                        if (isScoringPlay && !isShootout) {
+                            String typeText = "";
+                            if (k.has("type") && k.get("type").isJsonObject()) {
+                                typeText = safeString(k.getAsJsonObject("type"), "text", "").toLowerCase(Locale.ROOT);
+                            }
+                            boolean isOwnGoal = typeText.contains("own goal") || textLower.startsWith("own goal");
+                            boolean isPenalty = typeText.contains("penalty") || textLower.contains("converts the penalty") || textLower.startsWith("penalty goal");
+
+                            String scorerName = "";
+                            if (k.has("participants") && k.get("participants").isJsonArray()) {
+                                JsonArray parts = k.getAsJsonArray("participants");
+                                if (parts.size() > 0 && parts.get(0).isJsonObject()) {
+                                    JsonObject p0 = parts.get(0).getAsJsonObject();
+                                    if (p0.has("athlete") && p0.get("athlete").isJsonObject()) {
+                                        scorerName = safeString(p0.getAsJsonObject("athlete"), "displayName", "");
+                                    }
+                                }
+                            }
+                            if (scorerName.isEmpty()) {
+                                scorerName = !teamName.isEmpty() ? teamName : "Cầu thủ";
+                            }
+                            boolean isHomeGoal = isHomeTeamMatch(teamId, teamName, summaryHomeTeamId, summaryAwayTeamId,
+                                    match.getHomeTeamName(), match.getHomeTeamShortName());
+                            summaryScorers.addGoal(isHomeGoal, scorerName, clock, isOwnGoal, isPenalty);
                         }
 
                         String viText = MatchEventTranslator.translateToVietnamese(text);
@@ -727,6 +779,11 @@ public class FootballApiClient {
                     }
                 }
                 match.setEvents(events);
+                if (summaryScorers.hasAnyGoals()) {
+                    match.setHomeGoalScorers(summaryScorers.formatHomeScorers());
+                    match.setAwayGoalScorers(summaryScorers.formatAwayScorers());
+                    match.setGoalScorersSummary(summaryScorers.formatCombinedSummary());
+                }
 
                 // Parse boxscore statistics (matching by homeAway when present)
                 List<MatchStatItem> statsList = new ArrayList<>();
@@ -886,6 +943,20 @@ public class FootballApiClient {
         String aDisp = aValStr + (isPercent && !aValStr.contains("%") ? suffix : "");
 
         list.add(new MatchStatItem(displayName, hDisp, aDisp, hPct, aPct));
+    }
+
+    private static boolean isHomeTeamMatch(String eventTeamId, String eventTeamName,
+                                           String homeTeamId, String awayTeamId,
+                                           String homeTeamName, String homeTeamShortName) {
+        if (eventTeamId != null && !eventTeamId.isEmpty()) {
+            if (eventTeamId.equals(homeTeamId)) return true;
+            if (eventTeamId.equals(awayTeamId)) return false;
+        }
+        if (eventTeamName != null && !eventTeamName.isEmpty()) {
+            if (homeTeamName != null && eventTeamName.equalsIgnoreCase(homeTeamName)) return true;
+            if (homeTeamShortName != null && eventTeamName.equalsIgnoreCase(homeTeamShortName)) return true;
+        }
+        return false;
     }
 
     private static String extractLogoFromTeam(JsonObject teamObj) {

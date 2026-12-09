@@ -2,7 +2,8 @@
 
 Ứng dụng Android theo dõi **tỷ số trực tuyến, lịch thi đấu, bảng xếp hạng, diễn biến tiếng Việt và thống kê chi tiết** các giải bóng đá hàng đầu châu Âu theo **Giờ Việt Nam (GMT+7)**, tích hợp sẵn tính năng **tự động cập nhật OTA qua GitHub Releases**.
 
-## ✨ Tính năng nổi bật (v1.7.0)
+## ✨ Tính năng nổi bật (v1.8.0)
+- **Tách cầu thủ ghi bàn theo từng đội**: Hiển thị 2 cột rõ ràng Đội nhà (trái, xanh lục) và Đội khách (phải, xanh dương) ngay trên thẻ trận đấu và màn hình Chi tiết; tự động gom nhiều bàn của cùng cầu thủ (`Saka 9', 43' (P)`), phân rõ `(OG)` / `(P)`, kèm nhãn đội phân màu trên Timeline.
 - **Tỷ số trực tuyến chuẩn GMT+7**: Ngoại Hạng Anh, Cúp C1 Châu Âu, La Liga, Serie A, Bundesliga, Ligue 1, Cúp C2, Cúp FA.
 - **Hiển thị chuẩn trạng thái**: Trực tiếp (LIVE), Nghỉ giữa hiệp (HT), Hiệp phụ (AET), Luân lưu (PEN), Hoãn/Hủy, và đầy đủ ngày + giờ bóng lăn cho trận sắp đấu.
 - **Giao diện Sport Dark Pro**: Thiết kế tối hiện đại, viền nhấn đỏ cho trận đang đá, tìm kiếm nhanh CLB, bảng xếp hạng có dải màu phân vùng C1/C2/Xuống hạng và tối ưu cho màn hình điện thoại nhỏ.

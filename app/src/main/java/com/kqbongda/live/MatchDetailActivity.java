@@ -36,9 +36,10 @@ public class MatchDetailActivity extends AppCompatActivity {
     private ImageView imgDetailHomeLogo, imgDetailAwayLogo;
     private TextView tvDetailLeague, tvDetailVnTime, tvDetailStatus, tvDetailHomeName, tvDetailAwayName;
     private TextView tvDetailScore, tvDetailTime, tvDetailVenue, tvNoEvents, tvNoStats;
+    private TextView tvDetailHomeScorers, tvDetailAwayScorers;
     private TextView tvStatsHomeLabel, tvStatsAwayLabel;
     private TextView btnTabTimeline, btnTabStats;
-    private LinearLayout layoutDetailScoreboard, cardEventsContainer, cardStatsContainer;
+    private LinearLayout layoutDetailScoreboard, layoutDetailGoalScorers, cardEventsContainer, cardStatsContainer;
     private SwipeRefreshLayout swipeRefreshDetail;
 
     private RecyclerView rvEvents, rvStats;
@@ -90,6 +91,9 @@ public class MatchDetailActivity extends AppCompatActivity {
         swipeRefreshDetail = findViewById(R.id.swipeRefreshDetail);
 
         layoutDetailScoreboard = findViewById(R.id.layoutDetailScoreboard);
+        layoutDetailGoalScorers = findViewById(R.id.layoutDetailGoalScorers);
+        tvDetailHomeScorers = findViewById(R.id.tvDetailHomeScorers);
+        tvDetailAwayScorers = findViewById(R.id.tvDetailAwayScorers);
         imgDetailHomeLogo = findViewById(R.id.imgDetailHomeLogo);
         imgDetailAwayLogo = findViewById(R.id.imgDetailAwayLogo);
         tvDetailLeague = findViewById(R.id.tvDetailLeague);
@@ -253,10 +257,22 @@ public class MatchDetailActivity extends AppCompatActivity {
             imgDetailAwayLogo.setImageResource(R.drawable.ic_soccer);
         }
 
+        // Per-Team Goal Scorers under Scoreboard
+        String homeScorers = match.getHomeGoalScorers().trim();
+        String awayScorers = match.getAwayGoalScorers().trim();
+        if (!homeScorers.isEmpty() || !awayScorers.isEmpty()) {
+            layoutDetailGoalScorers.setVisibility(View.VISIBLE);
+            tvDetailHomeScorers.setText(homeScorers);
+            tvDetailAwayScorers.setText(awayScorers);
+        } else {
+            layoutDetailGoalScorers.setVisibility(View.GONE);
+        }
+
         // Top Bar Favorite & Reminder Actions
         bindHeaderActions(match, homeName, awayName, isPostponedOrCancelled);
 
-        // Events
+        // Events (with team color tagging)
+        eventAdapter.setTeamNames(homeName, match.getHomeTeamShortName(), awayName, match.getAwayTeamShortName());
         if (match.getEvents() != null && !match.getEvents().isEmpty()) {
             eventAdapter.setEvents(match.getEvents());
             tvNoEvents.setVisibility(View.GONE);
@@ -375,6 +391,11 @@ public class MatchDetailActivity extends AppCompatActivity {
                 }
                 if (data.getEvents() != null && !data.getEvents().isEmpty()) {
                     originalMatch.setEvents(data.getEvents());
+                }
+                if (!data.getHomeGoalScorers().isEmpty() || !data.getAwayGoalScorers().isEmpty()) {
+                    originalMatch.setHomeGoalScorers(data.getHomeGoalScorers());
+                    originalMatch.setAwayGoalScorers(data.getAwayGoalScorers());
+                    originalMatch.setGoalScorersSummary(data.getGoalScorersSummary());
                 }
                 if (data.getStatistics() != null && !data.getStatistics().isEmpty()) {
                     originalMatch.setStatistics(data.getStatistics());

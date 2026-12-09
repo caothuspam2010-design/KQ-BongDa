@@ -27,6 +27,8 @@ public class Match implements Serializable {
     private String awayScore;
 
     private String goalScorersSummary;
+    private String homeGoalScorers;
+    private String awayGoalScorers;
     private String venue;
     private List<MatchEvent> events;
     private List<MatchStatItem> statistics;
@@ -37,6 +39,8 @@ public class Match implements Serializable {
         this.homeScore = "-";
         this.awayScore = "-";
         this.goalScorersSummary = "";
+        this.homeGoalScorers = "";
+        this.awayGoalScorers = "";
         this.isFavorite = false;
     }
 
@@ -96,6 +100,12 @@ public class Match implements Serializable {
 
     public String getGoalScorersSummary() { return goalScorersSummary; }
     public void setGoalScorersSummary(String goalScorersSummary) { this.goalScorersSummary = goalScorersSummary; }
+
+    public String getHomeGoalScorers() { return homeGoalScorers != null ? homeGoalScorers : ""; }
+    public void setHomeGoalScorers(String homeGoalScorers) { this.homeGoalScorers = homeGoalScorers; }
+
+    public String getAwayGoalScorers() { return awayGoalScorers != null ? awayGoalScorers : ""; }
+    public void setAwayGoalScorers(String awayGoalScorers) { this.awayGoalScorers = awayGoalScorers; }
 
     public String getVenue() { return venue; }
     public void setVenue(String venue) { this.venue = venue; }

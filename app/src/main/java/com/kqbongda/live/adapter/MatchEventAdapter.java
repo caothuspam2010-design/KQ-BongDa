@@ -1,5 +1,6 @@
 package com.kqbongda.live.adapter;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -7,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.kqbongda.live.R;
@@ -20,6 +22,17 @@ import java.util.Locale;
 public class MatchEventAdapter extends RecyclerView.Adapter<MatchEventAdapter.ViewHolder> {
 
     private final List<MatchEvent> events = new ArrayList<>();
+    private String homeTeamName = "";
+    private String homeTeamShortName = "";
+    private String awayTeamName = "";
+    private String awayTeamShortName = "";
+
+    public void setTeamNames(String homeName, String homeShort, String awayName, String awayShort) {
+        this.homeTeamName = homeName != null ? homeName.trim() : "";
+        this.homeTeamShortName = homeShort != null ? homeShort.trim() : "";
+        this.awayTeamName = awayName != null ? awayName.trim() : "";
+        this.awayTeamShortName = awayShort != null ? awayShort.trim() : "";
+    }
 
     public void setEvents(List<MatchEvent> items) {
         this.events.clear();
@@ -39,7 +52,26 @@ public class MatchEventAdapter extends RecyclerView.Adapter<MatchEventAdapter.Vi
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         MatchEvent event = events.get(position);
+        Context context = holder.itemView.getContext();
         holder.tvEventClock.setText(event.getClock() != null && !event.getClock().isEmpty() ? event.getClock() : "--'");
+
+        // Display team label color-coded by Home (emerald) vs Away (sky blue)
+        String eventTeam = event.getTeamName().trim();
+        if (!eventTeam.isEmpty()) {
+            holder.tvEventTeam.setVisibility(View.VISIBLE);
+            if (isMatchingTeam(eventTeam, homeTeamName, homeTeamShortName)) {
+                holder.tvEventTeam.setText("● " + eventTeam + " (Đội nhà)");
+                holder.tvEventTeam.setTextColor(ContextCompat.getColor(context, R.color.text_green));
+            } else if (isMatchingTeam(eventTeam, awayTeamName, awayTeamShortName)) {
+                holder.tvEventTeam.setText("● " + eventTeam + " (Đội khách)");
+                holder.tvEventTeam.setTextColor(ContextCompat.getColor(context, R.color.accent_blue));
+            } else {
+                holder.tvEventTeam.setText("● " + eventTeam);
+                holder.tvEventTeam.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+            }
+        } else {
+            holder.tvEventTeam.setVisibility(View.GONE);
+        }
 
         String translated = MatchEventTranslator.translateToVietnamese(event.getText());
         holder.tvEventText.setText(translated);
@@ -71,18 +103,25 @@ public class MatchEventAdapter extends RecyclerView.Adapter<MatchEventAdapter.Vi
         }
     }
 
+    private static boolean isMatchingTeam(String candidate, String fullName, String shortName) {
+        if (candidate == null || candidate.isEmpty()) return false;
+        if (fullName != null && !fullName.isEmpty() && candidate.equalsIgnoreCase(fullName)) return true;
+        return shortName != null && !shortName.isEmpty() && candidate.equalsIgnoreCase(shortName);
+    }
+
     @Override
     public int getItemCount() {
         return events.size();
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvEventClock, tvEventText;
+        TextView tvEventClock, tvEventTeam, tvEventText;
         ImageView imgEventIcon;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             tvEventClock = itemView.findViewById(R.id.tvEventClock);
+            tvEventTeam = itemView.findViewById(R.id.tvEventTeam);
             tvEventText = itemView.findViewById(R.id.tvEventText);
             imgEventIcon = itemView.findViewById(R.id.imgEventIcon);
         }

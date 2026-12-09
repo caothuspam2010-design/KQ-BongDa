@@ -1002,7 +1002,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="6dp"
-                        android:text="✓ 🚀 Tự động kiểm tra, tải và cài bản cập nhật mới từ GitHub\n✓ 🎨 Giao diện Sport Dark Pro hiện đại, rõ nét trên mọi màn hình\n✓ 🔍 Tìm kiếm nhanh CLB ngay trên tab Trận Đấu và Lịch Đấu\n✓ ⏱️ Hiển thị chuẩn trạng thái Trực tiếp, Nghỉ giữa hiệp (HT), Hiệp phụ (AET), Luân lưu (PEN)\n✓ 📅 Lịch thi đấu hiển thị rõ ngày &amp; giờ theo GMT+7\n✓ 🏆 Bảng xếp hạng có dải màu phân vùng C1 / C2 / Xuống hạng\n✓ 🇻🇳 Diễn biến trận đấu &amp; VAR dịch tiếng Việt chi tiết"
+                        android:text="✓ ⚽ Tách riêng danh sách cầu thủ ghi bàn theo từng đội (Đội nhà / Đội khách) &amp; gom phút ghi bàn\n✓ 🚀 Tự động kiểm tra, tải và cài bản cập nhật mới từ GitHub\n✓ 🎨 Giao diện Sport Dark Pro hiện đại, rõ nét trên mọi màn hình\n✓ 🔍 Tìm kiếm nhanh CLB ngay trên tab Trận Đấu và Lịch Đấu\n✓ ⏱️ Hiển thị chuẩn trạng thái Trực tiếp, Nghỉ giữa hiệp (HT), Hiệp phụ (AET), Luân lưu (PEN)\n✓ 📅 Lịch thi đấu hiển thị rõ ngày &amp; giờ theo GMT+7\n✓ 🏆 Bảng xếp hạng có dải màu phân vùng C1 / C2 / Xuống hạng\n✓ 🇻🇳 Diễn biến trận đấu phân màu theo đội &amp; dịch VAR tiếng Việt chi tiết"
                         android:textColor="@color/text_secondary"
                         android:textSize="12.5sp" />
 

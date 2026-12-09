@@ -231,12 +231,15 @@ public class MatchAdapter extends RecyclerView.Adapter<MatchAdapter.ViewHolder> 
             holder.tvScore.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
         }
 
-        // Goal Scorers Preview
-        if (match.getGoalScorersSummary() != null && !match.getGoalScorersSummary().trim().isEmpty()) {
-            holder.tvGoalScorers.setText(match.getGoalScorersSummary());
-            holder.tvGoalScorers.setVisibility(View.VISIBLE);
+        // Per-Team Goal Scorers (Home on left, Away on right)
+        String homeScorers = match.getHomeGoalScorers().trim();
+        String awayScorers = match.getAwayGoalScorers().trim();
+        if (!homeScorers.isEmpty() || !awayScorers.isEmpty()) {
+            holder.layoutGoalScorers.setVisibility(View.VISIBLE);
+            holder.tvHomeGoalScorers.setText(homeScorers);
+            holder.tvAwayGoalScorers.setText(awayScorers);
         } else {
-            holder.tvGoalScorers.setVisibility(View.GONE);
+            holder.layoutGoalScorers.setVisibility(View.GONE);
         }
 
         // Venue
@@ -320,14 +323,15 @@ public class MatchAdapter extends RecyclerView.Adapter<MatchAdapter.ViewHolder> 
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        LinearLayout cardMatch;
+        LinearLayout cardMatch, layoutGoalScorers;
         TextView tvLeague, tvStatusBadge, tvHomeName, tvAwayName, tvScore, tvMatchTime, tvVnTimeNote;
-        TextView tvGoalScorers, tvVenue;
+        TextView tvHomeGoalScorers, tvAwayGoalScorers, tvVenue;
         ImageView imgHomeLogo, imgAwayLogo, btnFavorite, btnReminder;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             cardMatch = itemView.findViewById(R.id.cardMatch);
+            layoutGoalScorers = itemView.findViewById(R.id.layoutGoalScorers);
             btnFavorite = itemView.findViewById(R.id.btnFavorite);
             btnReminder = itemView.findViewById(R.id.btnReminder);
             tvLeague = itemView.findViewById(R.id.tvLeague);
@@ -337,7 +341,8 @@ public class MatchAdapter extends RecyclerView.Adapter<MatchAdapter.ViewHolder> 
             tvScore = itemView.findViewById(R.id.tvScore);
             tvMatchTime = itemView.findViewById(R.id.tvMatchTime);
             tvVnTimeNote = itemView.findViewById(R.id.tvVnTimeNote);
-            tvGoalScorers = itemView.findViewById(R.id.tvGoalScorers);
+            tvHomeGoalScorers = itemView.findViewById(R.id.tvHomeGoalScorers);
+            tvAwayGoalScorers = itemView.findViewById(R.id.tvAwayGoalScorers);
             tvVenue = itemView.findViewById(R.id.tvVenue);
             imgHomeLogo = itemView.findViewById(R.id.imgHomeLogo);
             imgAwayLogo = itemView.findViewById(R.id.imgAwayLogo);

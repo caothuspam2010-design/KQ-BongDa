@@ -179,23 +179,53 @@
 
     </LinearLayout>
 
-    <!-- Goal Scorers Preview Row -->
-    <TextView
-        android:id="@+id/tvGoalScorers"
+    <!-- Per-Team Goal Scorers Panel: Home (Left) | Away (Right) -->
+    <LinearLayout
+        android:id="@+id/layoutGoalScorers"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_search_input"
-        android:ellipsize="end"
-        android:maxLines="2"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
         android:paddingStart="10dp"
-        android:paddingTop="6dp"
+        android:paddingTop="7dp"
         android:paddingEnd="10dp"
-        android:paddingBottom="6dp"
-        android:text="⚽ Saka 9', Merino 43' • ⚽ Van Dijk 18'"
-        android:textColor="@color/accent_amber"
-        android:textSize="11sp"
-        android:visibility="gone" />
+        android:paddingBottom="7dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvHomeGoalScorers"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="start"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="6"
+            android:paddingEnd="6dp"
+            android:textColor="@color/text_green"
+            android:textSize="11sp" />
+
+        <View
+            android:id="@+id/dividerGoalScorers"
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="@color/divider" />
+
+        <TextView
+            android:id="@+id/tvAwayGoalScorers"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="6"
+            android:paddingStart="6dp"
+            android:textColor="@color/accent_blue"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <!-- Bottom Divider & Venue -->
     <View
