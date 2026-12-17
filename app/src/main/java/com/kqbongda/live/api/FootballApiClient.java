@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public class FootballApiClient {
 
@@ -56,7 +57,13 @@ public class FootballApiClient {
     private static final long TTL_TEAM_SCHEDULE_MS = 10 * 60 * 1000L;
 
     private static FootballApiClient instance;
-    private final ExecutorService executor;
+    // Separated executors prevent fixed-pool starvation deadlock AND head-of-line blocking:
+    // - coordinatorExecutor: outer orchestration tasks (never runs blocking leaf HTTP inside same pool)
+    // - priorityHttpExecutor: leaf HTTP tasks for single league, schedule, standings, detail, team
+    // - bulkHttpExecutor: leaf HTTP tasks strictly for "All Leagues" multi-league fan-out
+    private final ExecutorService coordinatorExecutor;
+    private final ExecutorService priorityHttpExecutor;
+    private final ExecutorService bulkHttpExecutor;
     private final Handler mainHandler;
     private volatile boolean lastResponseFromOfflineCache = false;
 
@@ -67,7 +74,9 @@ public class FootballApiClient {
     }
 
     private FootballApiClient() {
-        this.executor = Executors.newFixedThreadPool(8);
+        this.coordinatorExecutor = Executors.newCachedThreadPool();
+        this.priorityHttpExecutor = Executors.newFixedThreadPool(8);
+        this.bulkHttpExecutor = Executors.newFixedThreadPool(10);
         this.mainHandler = new Handler(Looper.getMainLooper());
     }
 
@@ -187,9 +196,10 @@ public class FootballApiClient {
             fetchAllLeaguesScoreboard(vnDateYYYYMMDD, forceRefresh, callback);
             return;
         }
-        executor.execute(() -> {
+        coordinatorExecutor.execute(() -> {
             try {
-                List<Match> result = fetchSingleLeagueScoreboardBlocking(leagueId, vnDateYYYYMMDD, forceRefresh);
+                List<Match> result = fetchSingleLeagueScoreboardBlocking(
+                        leagueId, vnDateYYYYMMDD, forceRefresh, priorityHttpExecutor);
                 mainHandler.post(() -> callback.onSuccess(result));
             } catch (Exception e) {
                 mainHandler.post(() -> callback.onError(e.getMessage(), new ArrayList<>()));
@@ -199,35 +209,45 @@ public class FootballApiClient {
 
     /**
      * Fetches matches across all major leagues in parallel for the selected Vietnam date.
+     * Leaf HTTP requests run on bulkHttpExecutor so they can NEVER deadlock coordinatorExecutor
+     * or stall Tab 2 (Standings) / Tab 3 (Schedule) on priorityHttpExecutor.
      */
     public void fetchAllLeaguesScoreboard(String vnDateYYYYMMDD, boolean forceRefresh,
                                           OnDataCallback<List<Match>> callback) {
-        executor.execute(() -> {
+        coordinatorExecutor.execute(() -> {
             try {
+                String targetDate = (vnDateYYYYMMDD != null && !vnDateYYYYMMDD.trim().isEmpty())
+                        ? vnDateYYYYMMDD.trim()
+                        : TimeUtils.getVietnamTodayYYYYMMDD();
+                String prevDate = TimeUtils.addDaysToYYYYMMDD(targetDate, -1);
+                long ttl = targetDate.equals(TimeUtils.getVietnamTodayYYYYMMDD())
+                        ? TTL_TODAY_SCOREBOARD_MS
+                        : TTL_OTHER_DATE_SCOREBOARD_MS;
+
                 List<League> leagues = MockDataRepository.getLeagues();
-                List<Future<List<Match>>> futures = new ArrayList<>();
+                List<Future<List<Match>>> leafFutures = new ArrayList<>();
                 for (League league : leagues) {
-                    futures.add(executor.submit(() ->
-                            fetchSingleLeagueScoreboardBlocking(league.getId(), vnDateYYYYMMDD, forceRefresh)));
+                    final String lgId = league.getId();
+                    leafFutures.add(bulkHttpExecutor.submit(() -> fetchMatchesForApiDate(lgId, targetDate, ttl, forceRefresh)));
+                    if (!prevDate.isEmpty()) {
+                        leafFutures.add(bulkHttpExecutor.submit(() -> fetchMatchesForApiDate(lgId, prevDate, ttl, forceRefresh)));
+                    }
                 }
 
                 Map<String, Match> mergedById = new LinkedHashMap<>();
                 boolean anySuccess = false;
                 Exception lastError = null;
 
-                for (Future<List<Match>> f : futures) {
+                for (Future<List<Match>> f : leafFutures) {
                     try {
-                        List<Match> leagueMatches = f.get();
+                        List<Match> matches = f.get(18, TimeUnit.SECONDS);
                         anySuccess = true;
-                        for (Match m : leagueMatches) {
-                            String key = (m.getId() != null && !m.getId().isEmpty())
-                                    ? m.getId()
-                                    : (m.getLeagueId() + "_" + m.getHomeTeamName() + "_" + m.getAwayTeamName() + "_" + m.getRawDateIso());
-                            mergedById.put(key, m);
-                        }
+                        addFilteredVnMatches(mergedById, matches, targetDate);
                     } catch (Exception e) {
                         Throwable cause = e.getCause() != null ? e.getCause() : e;
-                        if (cause instanceof Exception) {
+                        if (cause instanceof HttpStatusException && ((HttpStatusException) cause).code == 404) {
+                            anySuccess = true;
+                        } else if (cause instanceof Exception) {
                             lastError = (Exception) cause;
                         } else {
                             lastError = e;
@@ -253,23 +273,22 @@ public class FootballApiClient {
      */
     public List<Match> fetchTodayTopMatchesSync(int maxLeagues, boolean forceRefresh) {
         String today = TimeUtils.getVietnamTodayYYYYMMDD();
+        String prevDate = TimeUtils.addDaysToYYYYMMDD(today, -1);
         List<League> leagues = MockDataRepository.getLeagues();
         int count = Math.min(maxLeagues, leagues.size());
-        List<Future<List<Match>>> futures = new ArrayList<>();
+        List<Future<List<Match>>> leafFutures = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             final String lgId = leagues.get(i).getId();
-            futures.add(executor.submit(() -> fetchSingleLeagueScoreboardBlocking(lgId, today, forceRefresh)));
+            leafFutures.add(bulkHttpExecutor.submit(() -> fetchMatchesForApiDate(lgId, today, TTL_TODAY_SCOREBOARD_MS, forceRefresh)));
+            if (!prevDate.isEmpty()) {
+                leafFutures.add(bulkHttpExecutor.submit(() -> fetchMatchesForApiDate(lgId, prevDate, TTL_TODAY_SCOREBOARD_MS, forceRefresh)));
+            }
         }
 
         Map<String, Match> merged = new LinkedHashMap<>();
-        for (Future<List<Match>> f : futures) {
+        for (Future<List<Match>> f : leafFutures) {
             try {
-                for (Match m : f.get()) {
-                    String key = (m.getId() != null && !m.getId().isEmpty())
-                            ? m.getId()
-                            : (m.getLeagueId() + "_" + m.getHomeTeamName() + "_" + m.getAwayTeamName());
-                    merged.put(key, m);
-                }
+                addFilteredVnMatches(merged, f.get(15, TimeUnit.SECONDS), today);
             } catch (Exception ignored) {
             }
         }
@@ -279,7 +298,8 @@ public class FootballApiClient {
     }
 
     private List<Match> fetchSingleLeagueScoreboardBlocking(String leagueId, String vnDateYYYYMMDD,
-                                                            boolean forceRefresh) throws Exception {
+                                                            boolean forceRefresh,
+                                                            ExecutorService leafPool) throws Exception {
         long ttl = (vnDateYYYYMMDD != null && vnDateYYYYMMDD.trim().equals(TimeUtils.getVietnamTodayYYYYMMDD()))
                 ? TTL_TODAY_SCOREBOARD_MS
                 : TTL_OTHER_DATE_SCOREBOARD_MS;
@@ -299,28 +319,29 @@ public class FootballApiClient {
         Exception lastError = null;
         boolean anySuccess = false;
 
-        Future<List<Match>> prevFuture = null;
-        if (!prevDate.isEmpty()) {
-            prevFuture = executor.submit(() -> fetchMatchesForApiDate(leagueId, prevDate, ttl, forceRefresh));
-        }
+        Future<List<Match>> curFuture = leafPool.submit(() -> fetchMatchesForApiDate(leagueId, targetDate, ttl, forceRefresh));
+        Future<List<Match>> prevFuture = !prevDate.isEmpty()
+                ? leafPool.submit(() -> fetchMatchesForApiDate(leagueId, prevDate, ttl, forceRefresh))
+                : null;
 
         try {
-            List<Match> curMatches = fetchMatchesForApiDate(leagueId, targetDate, ttl, forceRefresh);
+            List<Match> curMatches = curFuture.get(18, TimeUnit.SECONDS);
             anySuccess = true;
             addFilteredVnMatches(mergedById, curMatches, targetDate);
-        } catch (HttpStatusException e) {
-            if (e.code == 404) {
+        } catch (Exception e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (cause instanceof HttpStatusException && ((HttpStatusException) cause).code == 404) {
                 anySuccess = true;
+            } else if (cause instanceof Exception) {
+                lastError = (Exception) cause;
             } else {
                 lastError = e;
             }
-        } catch (Exception e) {
-            lastError = e;
         }
 
         if (prevFuture != null) {
             try {
-                List<Match> prevMatches = prevFuture.get();
+                List<Match> prevMatches = prevFuture.get(18, TimeUnit.SECONDS);
                 anySuccess = true;
                 addFilteredVnMatches(mergedById, prevMatches, targetDate);
             } catch (Exception e) {
@@ -363,9 +384,9 @@ public class FootballApiClient {
 
     public void fetchUpcomingRoundMatches(String leagueId, OnDataCallback<List<Match>> callback) {
         String effectiveLeague = MockDataRepository.LEAGUE_ALL.equalsIgnoreCase(leagueId) ? "eng.1" : leagueId;
-        executor.execute(() -> {
+        coordinatorExecutor.execute(() -> {
             try {
-                List<Match> upcoming = fetchUpcomingMatchesForMonths(effectiveLeague, 12, false);
+                List<Match> upcoming = fetchUpcomingMatchesForMonths(effectiveLeague, false);
                 if (upcoming.isEmpty()) {
                     mainHandler.post(() -> callback.onSuccess(new ArrayList<>()));
                     return;
@@ -395,13 +416,9 @@ public class FootballApiClient {
     }
 
     public void fetchLeagueSchedule(String leagueId, boolean forceRefresh, OnDataCallback<List<Match>> callback) {
-        executor.execute(() -> {
+        coordinatorExecutor.execute(() -> {
             try {
-                List<Match> upcoming = fetchUpcomingMatchesForMonths(leagueId, 40, forceRefresh);
-                if (upcoming.size() > 40) {
-                    upcoming = new ArrayList<>(upcoming.subList(0, 40));
-                }
-                final List<Match> resultList = upcoming;
+                List<Match> resultList = fetchLeagueScheduleSync(leagueId, forceRefresh);
                 mainHandler.post(() -> callback.onSuccess(resultList));
             } catch (Exception e) {
                 mainHandler.post(() -> callback.onError(e.getMessage(), new ArrayList<>()));
@@ -409,32 +426,64 @@ public class FootballApiClient {
         });
     }
 
-    private List<Match> fetchUpcomingMatchesForMonths(String leagueId, int minTargetMatches, boolean forceRefresh) throws Exception {
+    /**
+     * Synchronous helper for fetching up to 40 upcoming fixtures for a league.
+     */
+    public List<Match> fetchLeagueScheduleSync(String leagueId, boolean forceRefresh) throws Exception {
+        String effectiveLeague = (leagueId == null || leagueId.trim().isEmpty()
+                || MockDataRepository.LEAGUE_ALL.equalsIgnoreCase(leagueId))
+                ? "eng.1"
+                : leagueId.trim();
+        List<Match> upcoming = fetchUpcomingMatchesForMonths(effectiveLeague, forceRefresh);
+        if (upcoming.size() > 40) {
+            return new ArrayList<>(upcoming.subList(0, 40));
+        }
+        return upcoming;
+    }
+
+    private List<Match> fetchUpcomingMatchesForMonths(String leagueId, boolean forceRefresh) throws Exception {
         Map<String, Match> mergedById = new LinkedHashMap<>();
         long cutoffMillis = System.currentTimeMillis() - (2L * 60 * 60 * 1000);
         Exception lastError = null;
         boolean anySuccess = false;
 
+        // Query current + next 2 months concurrently on priorityHttpExecutor for fast Schedule loading
+        List<Future<List<Match>>> monthFutures = new ArrayList<>();
         for (int monthOffset = 0; monthOffset <= 2; monthOffset++) {
-            if (monthOffset > 0 && mergedById.size() >= minTargetMatches) {
-                break;
-            }
-            String monthStr = TimeUtils.getVietnamMonthYYYYMM(monthOffset);
-            try {
+            final String monthStr = TimeUtils.getVietnamMonthYYYYMM(monthOffset);
+            monthFutures.add(priorityHttpExecutor.submit(() -> {
                 String json = getHttpCached(BASE_URL + leagueId + "/scoreboard?dates=" + monthStr, TTL_SCHEDULE_MS, forceRefresh);
                 JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+                return parseMatchesFromRoot(root, leagueId);
+            }));
+        }
+
+        for (Future<List<Match>> f : monthFutures) {
+            try {
+                List<Match> monthMatches = f.get(18, TimeUnit.SECONDS);
                 anySuccess = true;
-                collectUpcomingMatches(mergedById, parseMatchesFromRoot(root, leagueId), cutoffMillis);
-            } catch (HttpStatusException e) {
-                if (e.code == 404) {
+                collectUpcomingMatches(mergedById, monthMatches, cutoffMillis);
+            } catch (Exception e) {
+                Throwable cause = e.getCause() != null ? e.getCause() : e;
+                if (cause instanceof HttpStatusException && ((HttpStatusException) cause).code == 404) {
                     anySuccess = true;
+                } else if (cause instanceof Exception) {
+                    lastError = (Exception) cause;
                 } else {
                     lastError = e;
                 }
-                Log.w(TAG, "Schedule fetch skipped for " + leagueId + " (" + monthStr + "): " + e.getMessage());
-            } catch (Exception e) {
-                lastError = e;
-                Log.w(TAG, "Schedule fetch skipped for " + leagueId + " (" + monthStr + "): " + e.getMessage());
+                Log.w(TAG, "Schedule month fetch skipped for " + leagueId + ": " + cause.getMessage());
+            }
+        }
+
+        // If still empty (e.g., winter break or international cup), check default /scoreboard endpoint as fallback
+        if (mergedById.isEmpty()) {
+            try {
+                String json = getHttpCached(BASE_URL + leagueId + "/scoreboard", TTL_SCHEDULE_MS, forceRefresh);
+                JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+                anySuccess = true;
+                collectUpcomingMatches(mergedById, parseMatchesFromRoot(root, leagueId), cutoffMillis);
+            } catch (Exception ignored) {
             }
         }
 
@@ -670,7 +719,7 @@ public class FootballApiClient {
     }
 
     public void fetchStandings(String leagueId, boolean forceRefresh, OnDataCallback<List<StandingItem>> callback) {
-        executor.execute(() -> {
+        priorityHttpExecutor.execute(() -> {
             try {
                 String url = STANDINGS_BASE_URL + leagueId + "/standings";
                 String jsonStr = getHttpCached(url, TTL_STANDINGS_MS, forceRefresh);
@@ -791,7 +840,7 @@ public class FootballApiClient {
 
     public void fetchMatchSummary(String leagueId, String eventId, boolean forceRefresh,
                                   OnDataCallback<Match> callback) {
-        executor.execute(() -> {
+        priorityHttpExecutor.execute(() -> {
             try {
                 String url = BASE_URL + leagueId + "/summary?event=" + eventId;
                 String jsonStr = getHttpCached(url, TTL_SUMMARY_MS, forceRefresh);
@@ -1128,18 +1177,18 @@ public class FootballApiClient {
      */
     public void fetchTeamMatches(String leagueId, String teamId, boolean forceRefresh,
                                  OnDataCallback<TeamScheduleBundle> callback) {
-        executor.execute(() -> {
+        coordinatorExecutor.execute(() -> {
             try {
                 String safeLeague = (leagueId != null && !leagueId.isEmpty() && !MockDataRepository.LEAGUE_ALL.equalsIgnoreCase(leagueId))
                         ? leagueId : "eng.1";
                 String resultsUrl = BASE_URL + safeLeague + "/teams/" + teamId + "/schedule";
                 String fixturesUrl = BASE_URL + safeLeague + "/teams/" + teamId + "/schedule?fixture=true";
 
-                Future<JsonObject> resFuture = executor.submit(() -> {
+                Future<JsonObject> resFuture = priorityHttpExecutor.submit(() -> {
                     String json = getHttpCached(resultsUrl, TTL_TEAM_SCHEDULE_MS, forceRefresh);
                     return JsonParser.parseString(json).getAsJsonObject();
                 });
-                Future<JsonObject> fixFuture = executor.submit(() -> {
+                Future<JsonObject> fixFuture = priorityHttpExecutor.submit(() -> {
                     String json = getHttpCached(fixturesUrl, TTL_TEAM_SCHEDULE_MS, forceRefresh);
                     return JsonParser.parseString(json).getAsJsonObject();
                 });
@@ -1147,8 +1196,8 @@ public class FootballApiClient {
                 JsonObject resRoot = null;
                 JsonObject fixRoot = null;
                 Exception lastErr = null;
-                try { resRoot = resFuture.get(); } catch (Exception e) { lastErr = e; }
-                try { fixRoot = fixFuture.get(); } catch (Exception e) { lastErr = e; }
+                try { resRoot = resFuture.get(18, TimeUnit.SECONDS); } catch (Exception e) { lastErr = e; }
+                try { fixRoot = fixFuture.get(18, TimeUnit.SECONDS); } catch (Exception e) { lastErr = e; }
 
                 if (resRoot == null && fixRoot == null && lastErr != null) {
                     throw lastErr;

@@ -1,8 +1,8 @@
-# ⚽ KQ Bóng Đá Pro v2.0.0 (Android & Android TV)
+# ⚽ KQ Bóng Đá Pro v2.0.1 (Android & Android TV)
 
 Ứng dụng Android toàn diện theo dõi **tỷ số trực tuyến, sơ đồ đội hình sân cỏ, phong độ, lịch thi đấu, bảng xếp hạng, hồ sơ CLB, cảnh báo bàn thắng trực tiếp** các giải bóng đá hàng đầu thế giới theo **Giờ Việt Nam (GMT+7)**, tích hợp **Widget màn hình chính** và **tự động cập nhật OTA qua GitHub Releases**.
 
-## ✨ Tính năng nổi bật (v2.0.0)
+## ✨ Tính năng nổi bật (v2.0.1)
 - **Chế độ "Tất cả giải" & 16 giải đấu lớn**: Gom nhóm trận đấu theo từng giải với bộ đếm số trận trực quan trên chip lọc; mở rộng thêm Cúp C3 Châu Âu, Carabao Cup, Cúp Nhà Vua, Coppa Italia, Cúp QG Đức, Saudi Pro League, MLS và World Cup.
 - **Sơ đồ đội hình sân cỏ (Lineups)**: Vẽ sơ đồ chiến thuật trực quan (`4-2-3-1`, `4-3-3`, `3-5-2`...) kèm số áo, danh sách dự bị và đánh dấu cầu thủ vào/rời sân.
 - **Phong độ 5 trận & Hồ sơ CLB**: Bấm vào bất kỳ CLB nào từ BXH hoặc màn hình Chi tiết để xem phong độ, kết quả gần đây và lịch sắp đấu riêng.

@@ -1,16 +1,16 @@
 @echo off
 chcp 65001 >nul
 echo ========================================================
-echo    BIEN DICH APK RELEASE KQ BONG DA PRO (v2.0.0 OTA)
+echo    BIEN DICH APK RELEASE KQ BONG DA PRO (v2.0.1 OTA)
 echo ========================================================
 call gradlew.bat testDebugUnitTest assembleRelease
 if %ERRORLEVEL% EQU 0 (
     if exist "app\build\outputs\apk\release\app-release.apk" (
-        copy /Y "app\build\outputs\apk\release\app-release.apk" "KQ_BongDa_v2.0.0.apk" >nul
+        copy /Y "app\build\outputs\apk\release\app-release.apk" "KQ_BongDa_v2.0.1.apk" >nul
         echo.
         echo ========================================================
         echo   BUILD THANH CONG! File APK da ky so nam tai:
-        echo   %~dp0KQ_BongDa_v2.0.0.apk
+        echo   %~dp0KQ_BongDa_v2.0.1.apk
         echo ========================================================
     ) else (
         echo [CANH BAO] Khong tim thay app-release.apk (kiem tra keystore.properties).
