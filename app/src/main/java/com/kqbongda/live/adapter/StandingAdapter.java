@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -20,23 +21,61 @@ import com.kqbongda.live.model.StandingItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class StandingAdapter extends RecyclerView.Adapter<StandingAdapter.ViewHolder> {
 
     private final List<StandingItem> standings = new ArrayList<>();
     private String currentLeagueId = "eng.1";
+    private OnTeamClickListener teamClickListener;
+
+    public interface OnTeamClickListener {
+        void onTeamClick(StandingItem item);
+    }
+
+    public void setTeamClickListener(OnTeamClickListener listener) {
+        this.teamClickListener = listener;
+    }
 
     public void setLeagueId(String leagueId) {
         this.currentLeagueId = leagueId != null ? leagueId : "eng.1";
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, standings.size());
     }
 
-    public void setStandings(List<StandingItem> items) {
-        this.standings.clear();
-        if (items != null) {
-            this.standings.addAll(items);
-        }
-        notifyDataSetChanged();
+    public void setStandings(List<StandingItem> newItems) {
+        List<StandingItem> target = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() { return standings.size(); }
+
+            @Override
+            public int getNewListSize() { return target.size(); }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                StandingItem o = standings.get(oldPos);
+                StandingItem n = target.get(newPos);
+                if (!o.getTeamId().isEmpty() && !n.getTeamId().isEmpty()) {
+                    return o.getTeamId().equals(n.getTeamId());
+                }
+                return Objects.equals(o.getTeamName(), n.getTeamName());
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                StandingItem o = standings.get(oldPos);
+                StandingItem n = target.get(newPos);
+                return o.getRank() == n.getRank()
+                        && o.getPlayed() == n.getPlayed()
+                        && o.getPoints() == n.getPoints()
+                        && Objects.equals(o.getGoalDifference(), n.getGoalDifference())
+                        && Objects.equals(o.getForm(), n.getForm());
+            }
+        });
+
+        standings.clear();
+        standings.addAll(target);
+        diff.dispatchUpdatesTo(this);
     }
 
     @NonNull
@@ -51,10 +90,16 @@ public class StandingAdapter extends RecyclerView.Adapter<StandingAdapter.ViewHo
         StandingItem item = standings.get(position);
         Context context = holder.itemView.getContext();
 
-        // Subtle alternating row tint
         holder.layoutStandingRow.setBackgroundColor(position % 2 == 1
                 ? ContextCompat.getColor(context, R.color.bg_row_alt)
                 : Color.TRANSPARENT);
+        holder.layoutStandingRow.setFocusable(true);
+        holder.layoutStandingRow.setClickable(true);
+        holder.layoutStandingRow.setOnClickListener(v -> {
+            if (teamClickListener != null) {
+                teamClickListener.onTeamClick(item);
+            }
+        });
 
         holder.tvRank.setText(String.valueOf(item.getRank()));
 
@@ -62,7 +107,8 @@ public class StandingAdapter extends RecyclerView.Adapter<StandingAdapter.ViewHo
         int rankTextColor = ContextCompat.getColor(context, R.color.text_secondary);
 
         if ("uefa.champions".equalsIgnoreCase(currentLeagueId)
-                || "uefa.europa".equalsIgnoreCase(currentLeagueId)) {
+                || "uefa.europa".equalsIgnoreCase(currentLeagueId)
+                || "uefa.europa.conf".equalsIgnoreCase(currentLeagueId)) {
             if (item.getRank() <= 8) {
                 zoneColor = ContextCompat.getColor(context, R.color.zone_ucl);
                 rankTextColor = ContextCompat.getColor(context, R.color.accent_green);

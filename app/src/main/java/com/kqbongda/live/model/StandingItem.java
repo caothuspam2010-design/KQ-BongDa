@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 public class StandingItem implements Serializable {
     private int rank;
+    private String teamId;
     private String teamName;
     private String teamShortName;
     private String logoUrl;
@@ -21,7 +22,16 @@ public class StandingItem implements Serializable {
                         int played, int won, int draw, int lost,
                         int goalsFor, int goalsAgainst, String goalDifference,
                         int points, String form) {
+        this(rank, "", teamName, teamShortName, logoUrl, played, won, draw, lost,
+                goalsFor, goalsAgainst, goalDifference, points, form);
+    }
+
+    public StandingItem(int rank, String teamId, String teamName, String teamShortName, String logoUrl,
+                        int played, int won, int draw, int lost,
+                        int goalsFor, int goalsAgainst, String goalDifference,
+                        int points, String form) {
         this.rank = rank;
+        this.teamId = teamId != null ? teamId : "";
         this.teamName = teamName;
         this.teamShortName = teamShortName;
         this.logoUrl = logoUrl;
@@ -38,6 +48,7 @@ public class StandingItem implements Serializable {
 
     public int getRank() { return rank; }
     public void setRank(int rank) { this.rank = rank; }
+    public String getTeamId() { return teamId != null ? teamId : ""; }
     public String getTeamName() { return teamName; }
     public String getTeamShortName() { return teamShortName != null ? teamShortName : teamName; }
     public String getLogoUrl() { return logoUrl; }

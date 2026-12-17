@@ -38,6 +38,9 @@ public class NotificationHelper {
 
     public static final String CHANNEL_ID = "match_reminders_channel";
     public static final String CHANNEL_NAME = "Nhắc nhở trận đấu bóng đá";
+    public static final String GOAL_ALERT_CHANNEL_ID = "live_goal_alerts_channel";
+    public static final String GOAL_ALERT_CHANNEL_NAME = "Cảnh báo bàn thắng trực tiếp";
+
     private static final String TAG = "NotificationHelper";
     private static final String PREF_NAME = "match_reminders_pref";
     private static final String KEY_REMINDERS = "active_reminders";
@@ -70,7 +73,9 @@ public class NotificationHelper {
     public static void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+            if (nm == null) return;
+
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 NotificationChannel channel = new NotificationChannel(
                         CHANNEL_ID,
                         CHANNEL_NAME,
@@ -80,6 +85,18 @@ public class NotificationHelper {
                 channel.enableVibration(true);
                 channel.setVibrationPattern(new long[]{0, 250, 200, 250});
                 nm.createNotificationChannel(channel);
+            }
+
+            if (nm.getNotificationChannel(GOAL_ALERT_CHANNEL_ID) == null) {
+                NotificationChannel goalChannel = new NotificationChannel(
+                        GOAL_ALERT_CHANNEL_ID,
+                        GOAL_ALERT_CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_HIGH
+                );
+                goalChannel.setDescription("Cảnh báo ngay khi CLB yêu thích ghi bàn hoặc trận đấu kết thúc");
+                goalChannel.enableVibration(true);
+                goalChannel.setVibrationPattern(new long[]{0, 200, 120, 300});
+                nm.createNotificationChannel(goalChannel);
             }
         }
     }
@@ -108,11 +125,15 @@ public class NotificationHelper {
         }
     }
 
+    public static long computeReminderTriggerTime(String rawDateIso, long nowMillis) {
+        return computeReminderTriggerTime(rawDateIso, nowMillis, AppSettings.DEFAULT_REMINDER_MINUTES);
+    }
+
     /**
-     * Computes reminder trigger time (15 minutes before kickoff), or -1 if kickoff time
+     * Computes reminder trigger time (leadMinutes before kickoff), or -1 if kickoff time
      * is missing, invalid, or already passed.
      */
-    public static long computeReminderTriggerTime(String rawDateIso, long nowMillis) {
+    public static long computeReminderTriggerTime(String rawDateIso, long nowMillis, int leadMinutes) {
         if (rawDateIso == null || rawDateIso.trim().isEmpty()) {
             return -1L;
         }
@@ -124,7 +145,8 @@ public class NotificationHelper {
         if (matchMillis <= nowMillis) {
             return -1L;
         }
-        long reminderTime = matchMillis - (15 * 60 * 1000L);
+        int safeLead = Math.max(1, leadMinutes);
+        long reminderTime = matchMillis - (safeLead * 60 * 1000L);
         return Math.max(nowMillis + 5_000L, reminderTime);
     }
 
@@ -132,8 +154,9 @@ public class NotificationHelper {
         if (context == null || match == null || match.getId() == null) return false;
         createNotificationChannel(context);
 
+        int leadMinutes = AppSettings.getReminderLeadMinutes(context);
         long now = System.currentTimeMillis();
-        long triggerTime = computeReminderTriggerTime(match.getRawDateIso(), now);
+        long triggerTime = computeReminderTriggerTime(match.getRawDateIso(), now, leadMinutes);
         if (triggerTime <= 0L) {
             return false;
         }
@@ -250,9 +273,6 @@ public class NotificationHelper {
                 .apply();
     }
 
-    /**
-     * Re-registers valid future reminders after device reboot or app startup and prunes expired entries.
-     */
     public static synchronized void rescheduleSavedReminders(Context context) {
         if (context == null) return;
         Context appContext = context.getApplicationContext();
@@ -281,7 +301,6 @@ public class NotificationHelper {
             }
         }
 
-        // Prune orphaned reminder IDs missing from payload map
         Iterator<String> idIt = set.iterator();
         while (idIt.hasNext()) {
             String id = idIt.next();
@@ -315,6 +334,41 @@ public class NotificationHelper {
 
     public static int getSafeRequestCode(String matchId) {
         return matchId != null ? (matchId.hashCode() & 0x7fffffff) : 1001;
+    }
+
+    public static void sendGoalOrMatchAlert(Context context, String matchId, String title, String body) {
+        if (context == null || !hasNotificationPermission(context)) return;
+        createNotificationChannel(context);
+
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int reqCode = getSafeRequestCode("goal_" + matchId);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pi = PendingIntent.getActivity(context, reqCode, intent, flags);
+        Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, GOAL_ALERT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_soccer)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setSound(soundUri)
+                .setVibrate(new long[]{0, 200, 120, 300})
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            try {
+                nm.notify(reqCode, builder.build());
+            } catch (SecurityException e) {
+                Log.w(TAG, "Goal alert permission error: " + e.getMessage());
+            }
+        }
     }
 
     public static void sendImmediateTestNotification(Context context, String homeTeam, String awayTeam, String kickoffTime) {

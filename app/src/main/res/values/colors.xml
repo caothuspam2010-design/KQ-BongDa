@@ -1,40 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary Theme Colors: Sport Dark Pro (Obsidian Navy & Pitch Emerald) -->
-    <color name="primary">#0C1425</color>
-    <color name="primary_variant">#162035</color>
-    <color name="primary_light">#28354E</color>
+    <!-- Sport Light Theme Palette -->
+    <color name="primary">#FFFFFF</color>
+    <color name="primary_variant">#F1F5F9</color>
+    <color name="primary_light">#E2E8F0</color>
+    <color name="header_start">#FFFFFF</color>
+    <color name="header_center">#F8FAFC</color>
+    <color name="header_end">#F1F5F9</color>
 
-    <color name="accent_green">#10B981</color>
-    <color name="accent_green_dark">#059669</color>
-    <color name="accent_green_soft">#1F10B981</color>
-    <color name="accent_red">#EF4444</color>
-    <color name="accent_red_soft">#24EF4444</color>
-    <color name="accent_amber">#F59E0B</color>
-    <color name="accent_amber_soft">#26F59E0B</color>
-    <color name="accent_blue">#38BDF8</color>
-    <color name="accent_blue_dark">#2563EB</color>
+    <color name="accent_green">#059669</color>
+    <color name="accent_green_dark">#047857</color>
+    <color name="accent_green_soft">#1F059669</color>
+    <color name="accent_red">#DC2626</color>
+    <color name="accent_red_soft">#1FDC2626</color>
+    <color name="accent_amber">#D97706</color>
+    <color name="accent_amber_soft">#24D97706</color>
+    <color name="accent_blue">#0284C7</color>
+    <color name="accent_blue_dark">#1D4ED8</color>
 
     <!-- Backgrounds -->
-    <color name="bg_dark">#070B14</color>
-    <color name="bg_card">#111827</color>
-    <color name="bg_card_elevated">#172135</color>
-    <color name="bg_card_secondary">#1B263B</color>
-    <color name="bg_row_alt">#0D1422</color>
-    <color name="bg_chip_selected">#10B981</color>
-    <color name="bg_chip_unselected">#162035</color>
+    <color name="bg_dark">#F1F5F9</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_card_top">#FFFFFF</color>
+    <color name="bg_card_live_top">#FEF2F2</color>
+    <color name="bg_card_elevated">#FFFFFF</color>
+    <color name="bg_card_secondary">#E2E8F0</color>
+    <color name="bg_input">#F1F5F9</color>
+    <color name="bg_score_pill">#0F172A</color>
+    <color name="bg_score_pill_live">#991B1B</color>
+    <color name="bg_row_alt">#F8FAFC</color>
+    <color name="bg_chip_selected">#059669</color>
+    <color name="bg_chip_unselected">#F1F5F9</color>
+    <color name="bg_logo_circle">#F1F5F9</color>
+    <color name="bg_button_sec">#F1F5F9</color>
 
     <!-- Texts -->
-    <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
+    <color name="text_on_header">#0F172A</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
     <color name="text_muted">#64748B</color>
     <color name="text_white">#FFFFFF</color>
-    <color name="text_green">#34D399</color>
-    <color name="text_red">#F87171</color>
+    <color name="text_green">#059669</color>
+    <color name="text_red">#DC2626</color>
 
     <!-- Status Badges -->
     <color name="badge_live">#DC2626</color>
-    <color name="badge_ft">#334155</color>
+    <color name="badge_ft">#475569</color>
     <color name="badge_upcoming">#1D4ED8</color>
 
     <!-- Standings Zones -->
@@ -43,7 +54,8 @@
     <color name="zone_relegation">#EF4444</color>
 
     <!-- Dividers & Borders -->
-    <color name="divider">#1E293B</color>
-    <color name="card_border">#24324B</color>
-    <color name="card_border_live">#88EF4444</color>
+    <color name="divider">#E2E8F0</color>
+    <color name="card_border">#CBD5E1</color>
+    <color name="card_border_live">#EF4444</color>
+    <color name="focus_ring">#10B981</color>
 </resources>

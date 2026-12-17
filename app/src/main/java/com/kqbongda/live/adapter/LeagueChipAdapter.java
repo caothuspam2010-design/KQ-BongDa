@@ -53,7 +53,9 @@ public class LeagueChipAdapter extends RecyclerView.Adapter<LeagueChipAdapter.Vi
             holder.tvLeagueName.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
         }
 
-        if (league.getLogoUrl() != null && !league.getLogoUrl().isEmpty()) {
+        if ("all".equalsIgnoreCase(league.getId())) {
+            holder.imgLeagueLogo.setImageResource(R.drawable.ic_soccer);
+        } else if (league.getLogoUrl() != null && !league.getLogoUrl().isEmpty()) {
             Glide.with(holder.itemView.getContext())
                     .load(league.getLogoUrl())
                     .placeholder(R.drawable.ic_trophy)

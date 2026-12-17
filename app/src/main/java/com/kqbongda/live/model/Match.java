@@ -16,11 +16,13 @@ public class Match implements Serializable {
     private boolean isFinished;
     private boolean isFavorite;
 
+    private String homeTeamId;
     private String homeTeamName;
     private String homeTeamShortName;
     private String homeTeamLogo;
     private String homeScore;
 
+    private String awayTeamId;
     private String awayTeamName;
     private String awayTeamShortName;
     private String awayTeamLogo;
@@ -33,9 +35,16 @@ public class Match implements Serializable {
     private List<MatchEvent> events;
     private List<MatchStatItem> statistics;
 
+    private TeamLineup homeLineup;
+    private TeamLineup awayLineup;
+    private List<TeamFormMatch> homeLastFive;
+    private List<TeamFormMatch> awayLastFive;
+
     public Match() {
         this.events = new ArrayList<>();
         this.statistics = new ArrayList<>();
+        this.homeLastFive = new ArrayList<>();
+        this.awayLastFive = new ArrayList<>();
         this.homeScore = "-";
         this.awayScore = "-";
         this.goalScorersSummary = "";
@@ -74,6 +83,9 @@ public class Match implements Serializable {
     public boolean isFavorite() { return isFavorite; }
     public void setFavorite(boolean favorite) { isFavorite = favorite; }
 
+    public String getHomeTeamId() { return homeTeamId != null ? homeTeamId : ""; }
+    public void setHomeTeamId(String homeTeamId) { this.homeTeamId = homeTeamId; }
+
     public String getHomeTeamName() { return homeTeamName; }
     public void setHomeTeamName(String homeTeamName) { this.homeTeamName = homeTeamName; }
 
@@ -85,6 +97,9 @@ public class Match implements Serializable {
 
     public String getHomeScore() { return homeScore; }
     public void setHomeScore(String homeScore) { this.homeScore = homeScore; }
+
+    public String getAwayTeamId() { return awayTeamId != null ? awayTeamId : ""; }
+    public void setAwayTeamId(String awayTeamId) { this.awayTeamId = awayTeamId; }
 
     public String getAwayTeamName() { return awayTeamName; }
     public void setAwayTeamName(String awayTeamName) { this.awayTeamName = awayTeamName; }
@@ -115,4 +130,16 @@ public class Match implements Serializable {
 
     public List<MatchStatItem> getStatistics() { return statistics; }
     public void setStatistics(List<MatchStatItem> statistics) { this.statistics = statistics; }
+
+    public TeamLineup getHomeLineup() { return homeLineup; }
+    public void setHomeLineup(TeamLineup homeLineup) { this.homeLineup = homeLineup; }
+
+    public TeamLineup getAwayLineup() { return awayLineup; }
+    public void setAwayLineup(TeamLineup awayLineup) { this.awayLineup = awayLineup; }
+
+    public List<TeamFormMatch> getHomeLastFive() { return homeLastFive != null ? homeLastFive : new ArrayList<>(); }
+    public void setHomeLastFive(List<TeamFormMatch> homeLastFive) { this.homeLastFive = homeLastFive; }
+
+    public List<TeamFormMatch> getAwayLastFive() { return awayLastFive != null ? awayLastFive : new ArrayList<>(); }
+    public void setAwayLastFive(List<TeamFormMatch> awayLastFive) { this.awayLastFive = awayLastFive; }
 }

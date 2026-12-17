@@ -16,8 +16,8 @@ android {
         applicationId "com.kqbongda.live"
         minSdk 21
         targetSdk 33
-        versionCode 9
-        versionName "1.8.0"
+        versionCode 10
+        versionName "2.0.0"
         multiDexEnabled true
 
         buildConfigField "String", "GITHUB_OWNER", "\"caothuspam2010-design\""

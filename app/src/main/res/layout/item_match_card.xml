@@ -3,18 +3,17 @@
     android:id="@+id/cardMatch"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="10dp"
-    android:layout_marginEnd="10dp"
+    android:layout_marginStart="8dp"
     android:layout_marginTop="5dp"
+    android:layout_marginEnd="8dp"
     android:layout_marginBottom="5dp"
     android:background="@drawable/bg_match_card"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground"
     android:orientation="vertical"
     android:padding="13dp">
 
-    <!-- Top Header: Clean LinearLayout prevents overlap when btnReminder is GONE -->
+    <!-- Top Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,6 +27,7 @@
             android:layout_height="32dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Yêu thích"
+            android:focusable="true"
             android:padding="5dp"
             android:src="@drawable/ic_star_outline" />
 
@@ -38,6 +38,7 @@
             android:layout_marginStart="2dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Đặt nhắc nhở"
+            android:focusable="true"
             android:padding="5dp"
             android:src="@drawable/ic_notifications_none"
             android:visibility="gone" />
@@ -86,8 +87,8 @@
 
             <ImageView
                 android:id="@+id/imgHomeLogo"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:contentDescription="Logo đội nhà"
                 android:src="@drawable/ic_soccer" />
 
@@ -107,7 +108,7 @@
 
         <!-- Center Score Pill & Kickoff Date/Time -->
         <LinearLayout
-            android:layout_width="110dp"
+            android:layout_width="108dp"
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical">
@@ -118,10 +119,10 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_score_pill"
                 android:gravity="center"
-                android:minWidth="76dp"
+                android:minWidth="74dp"
                 android:text="2 - 1"
                 android:textColor="@color/text_white"
-                android:textSize="22sp"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -158,8 +159,8 @@
 
             <ImageView
                 android:id="@+id/imgAwayLogo"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:contentDescription="Logo đội khách"
                 android:src="@drawable/ic_soccer" />
 

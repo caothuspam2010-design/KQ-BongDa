@@ -13,7 +13,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingEnd="10dp">
+        android:paddingEnd="8dp">
 
         <ImageView
             android:id="@+id/btnBack"
@@ -21,6 +21,7 @@
             android:layout_height="40dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Quay lại"
+            android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_arrow_back" />
 
@@ -33,9 +34,19 @@
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/match_detail_title"
-            android:textColor="@color/text_white"
-            android:textSize="16.5sp"
+            android:textColor="@color/text_on_header"
+            android:textSize="16sp"
             android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnDetailShare"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Chia sẻ trận đấu"
+            android:focusable="true"
+            android:padding="7dp"
+            android:src="@drawable/ic_share" />
 
         <ImageView
             android:id="@+id/btnDetailReminder"
@@ -43,6 +54,7 @@
             android:layout_height="36dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Nhắc nhở trận đấu"
+            android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_notifications_none"
             android:visibility="gone" />
@@ -53,6 +65,7 @@
             android:layout_height="36dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Yêu thích"
+            android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_star_outline" />
     </LinearLayout>
@@ -117,7 +130,7 @@
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <!-- Scoreboard Row -->
+                    <!-- Scoreboard Row (Teams are clickable to open TeamDetailActivity) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -129,11 +142,16 @@
 
                         <!-- Home Team -->
                         <LinearLayout
+                            android:id="@+id/layoutDetailHomeTeam"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:background="@drawable/bg_card_selector"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:padding="4dp">
 
                             <FrameLayout
                                 android:layout_width="64dp"
@@ -157,7 +175,7 @@
                                 android:gravity="center"
                                 android:maxLines="2"
                                 android:text="Arsenal"
-                                android:textColor="@color/text_white"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -196,11 +214,16 @@
 
                         <!-- Away Team -->
                         <LinearLayout
+                            android:id="@+id/layoutDetailAwayTeam"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:background="@drawable/bg_card_selector"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:padding="4dp">
 
                             <FrameLayout
                                 android:layout_width="64dp"
@@ -224,7 +247,7 @@
                                 android:gravity="center"
                                 android:maxLines="2"
                                 android:text="Liverpool"
-                                android:textColor="@color/text_white"
+                                android:textColor="@color/text_primary"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -303,7 +326,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Segmented Switcher: [ Diễn Biến ] vs [ Thống Kê ] -->
+                <!-- 3-Tab Segmented Switcher: [ Diễn Biến ] [ Đội Hình ] [ Thống Kê ] -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
@@ -326,7 +349,21 @@
                         android:gravity="center"
                         android:text="⚽ Diễn Biến"
                         android:textColor="@color/text_white"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnTabLineups"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="👕 Đội Hình"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -340,40 +377,221 @@
                         android:gravity="center"
                         android:text="📊 Thống Kê"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Timeline Container -->
+                <!-- TAB 0: TIMELINE + RECENT 5-MATCH FORM -->
                 <LinearLayout
                     android:id="@+id/cardEventsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/bg_match_card"
+                        android:orientation="vertical">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvEvents"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false" />
+
+                        <TextView
+                            android:id="@+id/tvNoEvents"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:padding="26dp"
+                            android:text="@string/no_events"
+                            android:textColor="@color/text_muted"
+                            android:textSize="13sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Recent 5-Match Form Card -->
+                    <LinearLayout
+                        android:id="@+id/cardFormComparison"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/bg_match_card"
+                        android:orientation="vertical"
+                        android:padding="14dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📈 Phong Độ 5 Trận Gần Nhất"
+                            android:textColor="@color/text_green"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvFormHomeTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Đội nhà"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutFormHomeItems"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@color/divider" />
+
+                        <TextView
+                            android:id="@+id/tvFormAwayTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Đội khách"
+                            android:textColor="@color/accent_blue"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutFormAwayItems"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- TAB 1: TACTICAL PITCH LINEUPS & SUBSTITUTES -->
+                <LinearLayout
+                    android:id="@+id/cardLineupsContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_match_card"
                     android:orientation="vertical"
-                    android:visibility="visible">
+                    android:padding="12dp"
+                    android:visibility="gone">
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvEvents"
+                    <LinearLayout
+                        android:id="@+id/layoutLineupContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false" />
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <!-- Home / Away Lineup Selector -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@drawable/bg_search_input"
+                            android:orientation="horizontal"
+                            android:padding="3dp">
+
+                            <TextView
+                                android:id="@+id/btnLineupHome"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_league_chip_selected"
+                                android:clickable="true"
+                                android:ellipsize="end"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:text="Đội nhà"
+                                android:textColor="@color/text_white"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnLineupAway"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@null"
+                                android:clickable="true"
+                                android:ellipsize="end"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:text="Đội khách"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvLineupFormation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginBottom="8dp"
+                            android:background="@drawable/bg_badge_ft"
+                            android:text="Sơ đồ: 4-2-3-1"
+                            android:textColor="@color/text_white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <!-- Visual Tactical Football Pitch -->
+                        <com.kqbongda.live.ui.view.PitchLineupView
+                            android:id="@+id/pitchLineupView"
+                            android:layout_width="match_parent"
+                            android:layout_height="370dp" />
+
+                        <TextView
+                            android:id="@+id/tvSubsHeader"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginBottom="4dp"
+                            android:text="Danh sách dự bị"
+                            android:textColor="@color/text_green"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvLineupSubs"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvNoEvents"
+                        android:id="@+id/tvNoLineups"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:padding="28dp"
-                        android:text="@string/no_events"
+                        android:text="Đội hình ra sân sẽ được công bố khoảng 1 giờ trước giờ bóng lăn."
                         android:textColor="@color/text_muted"
                         android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:visibility="visible" />
                 </LinearLayout>
 
-                <!-- Stats Container -->
+                <!-- TAB 2: STATS CONTAINER -->
                 <LinearLayout
                     android:id="@+id/cardStatsContainer"
                     android:layout_width="match_parent"
@@ -386,7 +604,6 @@
                     android:paddingBottom="10dp"
                     android:visibility="gone">
 
-                    <!-- Home vs Away Color Legend -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
