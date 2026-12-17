@@ -119,6 +119,60 @@ public final class VersionComparator {
         return new ReleaseInfo(tagName, versionName, title, body, htmlUrl, apkUrl, apkName, apkSize, publishedAt);
     }
 
+    /**
+     * Parses `https://github.com/{owner}/{repo}/releases/latest` JSON fallback response (no API rate-limit).
+     */
+    public static String parseTagNameFromWebLatestJson(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            JsonElement elem = JsonParser.parseString(json);
+            if (!elem.isJsonObject()) return "";
+            return safeString(elem.getAsJsonObject(), "tag_name");
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * Parses `https://github.com/{owner}/{repo}/releases/expanded_assets/{tag}` HTML
+     * to extract the `.apk` download link when GitHub REST API hits rate limits.
+     */
+    public static ReleaseInfo parseReleaseFromExpandedAssetsHtml(String tagName,
+                                                                 String expandedAssetsHtml,
+                                                                 String owner,
+                                                                 String repo) {
+        String safeTag = tagName != null ? tagName.trim() : "";
+        String versionName = normalizeVersion(safeTag);
+        if (versionName.isEmpty() || expandedAssetsHtml == null || expandedAssetsHtml.isEmpty()) {
+            return null;
+        }
+
+        Pattern hrefPattern = Pattern.compile(
+                "href=\"([^\"]*/releases/download/[^\"]+\\.apk)\"",
+                Pattern.CASE_INSENSITIVE
+        );
+        Matcher m = hrefPattern.matcher(expandedAssetsHtml);
+        if (!m.find()) {
+            return null;
+        }
+
+        String rawHref = m.group(1);
+        String apkUrl = rawHref.startsWith("http")
+                ? rawHref
+                : "https://github.com" + (rawHref.startsWith("/") ? "" : "/") + rawHref;
+
+        int lastSlash = apkUrl.lastIndexOf('/');
+        String apkName = (lastSlash >= 0 && lastSlash < apkUrl.length() - 1)
+                ? apkUrl.substring(lastSlash + 1)
+                : ("KQ_BongDa_" + safeTag + ".apk");
+
+        String htmlUrl = "https://github.com/" + owner + "/" + repo + "/releases/tag/" + safeTag;
+        String title = "KQ Bóng Đá Pro " + (safeTag.startsWith("v") ? safeTag : ("v" + versionName));
+        return new ReleaseInfo(safeTag, versionName, title, "", htmlUrl, apkUrl, apkName, 0L, "");
+    }
+
     public static String formatFileSize(long bytes) {
         if (bytes <= 0) return "";
         double mb = bytes / (1024.0 * 1024.0);

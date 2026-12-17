@@ -2,13 +2,30 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="#33FFFFFF">
     <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="12dp" />
-            <gradient
-                android:angle="0"
-                android:startColor="#10B981"
-                android:endColor="#059669"
-                android:type="linear" />
-        </shape>
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="12dp" />
+                    <gradient
+                        android:angle="0"
+                        android:startColor="#10B981"
+                        android:endColor="#059669"
+                        android:type="linear" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/focus_ring" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="12dp" />
+                    <gradient
+                        android:angle="0"
+                        android:startColor="#10B981"
+                        android:endColor="#059669"
+                        android:type="linear" />
+                </shape>
+            </item>
+        </selector>
     </item>
 </ripple>

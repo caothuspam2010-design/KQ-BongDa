@@ -53,4 +53,25 @@ public class AppUpdateTest {
         assertTrue(info.getApkDownloadUrl().endsWith(".apk"));
         assertEquals("4.6 MB", VersionComparator.formatFileSize(info.getApkSizeBytes()));
     }
+
+    @Test
+    public void webFallbackParsers_extractTagAndApkUrlWithoutApi() {
+        String latestJson = "{\"id\":486426623,\"tag_name\":\"v2.0.2\",\"update_url\":\"/caothuspam2010-design/KQ-BongDa/releases/tag/v2.0.2\"}";
+        String tag = VersionComparator.parseTagNameFromWebLatestJson(latestJson);
+        assertEquals("v2.0.2", tag);
+
+        String expandedHtml = "<ul><li>"
+                + "<a href=\"/caothuspam2010-design/KQ-BongDa/releases/download/v2.0.2/KQ_BongDa_v2.0.2.apk\" rel=\"nofollow\">"
+                + "KQ_BongDa_v2.0.2.apk</a>"
+                + "</li></ul>";
+        ReleaseInfo fallback = VersionComparator.parseReleaseFromExpandedAssetsHtml(
+                tag, expandedHtml, "caothuspam2010-design", "KQ-BongDa");
+        assertNotNull(fallback);
+        assertEquals("v2.0.2", fallback.getTagName());
+        assertEquals("2.0.2", fallback.getVersionName());
+        assertEquals("KQ_BongDa_v2.0.2.apk", fallback.getApkFileName());
+        assertTrue(fallback.hasApkAsset());
+        assertEquals("https://github.com/caothuspam2010-design/KQ-BongDa/releases/download/v2.0.2/KQ_BongDa_v2.0.2.apk",
+                fallback.getApkDownloadUrl());
+    }
 }

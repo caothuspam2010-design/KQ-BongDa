@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_match_card"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="18dp">
 
     <!-- Header Row -->
     <LinearLayout
@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v1.7.0  →  v1.8.0"
+                android:text="v2.0.0  →  v2.0.2"
                 android:textColor="@color/accent_green"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_badge_ft"
-            android:text="4.8 MB"
+            android:text="3.7 MB"
             android:textColor="@color/text_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -62,8 +62,8 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="10dp"
         android:background="@color/divider" />
 
     <TextView
@@ -75,10 +75,12 @@
         android:textStyle="bold" />
 
     <ScrollView
+        android:id="@+id/svUpdateNotes"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="136dp"
         android:layout_marginTop="6dp"
-        android:maxHeight="180dp">
+        android:fadeScrollbars="false"
+        android:scrollbarStyle="insideOverlay">
 
         <TextView
             android:id="@+id/tvDialogUpdateNotes"
@@ -86,9 +88,10 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_search_input"
             android:lineSpacingExtra="4dp"
+            android:padding="10dp"
             android:text="• Nâng cấp giao diện và cải thiện tốc độ tải dữ liệu."
             android:textColor="@color/text_primary"
-            android:textSize="13sp" />
+            android:textSize="12.5sp" />
     </ScrollView>
 
     <!-- Download Progress Section -->
@@ -96,7 +99,7 @@
         android:id="@+id/layoutDownloadProgress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:orientation="vertical"
         android:visibility="gone">
 
@@ -107,8 +110,8 @@
             android:layout_height="8dp"
             android:max="100"
             android:progress="0"
-            android:progressTint="@color/accent_green"
-            android:progressBackgroundTint="@color/primary_light" />
+            android:progressBackgroundTint="@color/primary_light"
+            android:progressTint="@color/accent_green" />
 
         <TextView
             android:id="@+id/tvDownloadProgressStatus"
@@ -119,13 +122,32 @@
             android:text="Đang tải tệp cập nhật... 0%"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvDialogBrowserFallback"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:text="Hoặc bấm vào đây để tải trực tiếp bằng trình duyệt ↗"
+            android:textColor="@color/accent_green"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Action Buttons -->
+    <!-- Action Buttons (Always pinned and visible below notes) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView

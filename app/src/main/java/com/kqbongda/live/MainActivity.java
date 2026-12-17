@@ -65,7 +65,9 @@ public class MainActivity extends AppCompatActivity {
     // OTA Update State
     private boolean isCheckingUpdate = false;
     private File pendingInstallApkFile = null;
+    private String pendingInstallVersion = "";
     private AppUpdateManager.DownloadHandle activeDownloadHandle = null;
+    private AlertDialog activeUpdateDialog = null;
 
     private final ActivityResultLauncher<Intent> unknownSourcesLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -73,8 +75,11 @@ public class MainActivity extends AppCompatActivity {
                     if (AppUpdateManager.canInstallPackages(this)) {
                         File apk = pendingInstallApkFile;
                         pendingInstallApkFile = null;
+                        AppUpdateManager.clearPendingInstallApk(this);
                         launchInstallerOrWarn(apk);
                     } else {
+                        pendingInstallApkFile = null;
+                        AppUpdateManager.clearPendingInstallApk(this);
                         Toast.makeText(this,
                                 "Bạn chưa cấp quyền cài ứng dụng từ nguồn này.",
                                 Toast.LENGTH_LONG).show();
@@ -99,6 +104,16 @@ public class MainActivity extends AppCompatActivity {
         initViews();
         switchTab(currentTab);
         checkForUpdatesSilently();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        File readyPending = AppUpdateManager.consumePendingInstallApkIfReady(this);
+        if (readyPending != null) {
+            pendingInstallApkFile = null;
+            launchInstallerOrWarn(readyPending);
+        }
     }
 
     @Override
@@ -271,6 +286,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void checkForUpdatesManually() {
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) {
+            return;
+        }
+        if (activeDownloadHandle != null) {
+            Toast.makeText(this, "Đang tải bản cập nhật...", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (isCheckingUpdate) {
             Toast.makeText(this, "Đang kiểm tra bản cập nhật...", Toast.LENGTH_SHORT).show();
             return;
@@ -283,7 +305,7 @@ public class MainActivity extends AppCompatActivity {
         isCheckingUpdate = true;
         Toast.makeText(this, "Đang kiểm tra phiên bản mới trên GitHub...", Toast.LENGTH_SHORT).show();
 
-        AppUpdateManager.getInstance().checkForUpdates(new AppUpdateManager.CheckCallback() {
+        AppUpdateManager.getInstance().checkForUpdates(false, new AppUpdateManager.CheckCallback() {
             @Override
             public void onUpdateAvailable(ReleaseInfo release) {
                 if (isFinishing() || isDestroyed()) return;
@@ -322,14 +344,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showUpdateDialog(ReleaseInfo release) {
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) {
+            return;
+        }
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_update, null);
         TextView tvTitle = view.findViewById(R.id.tvDialogUpdateTitle);
         TextView tvVersions = view.findViewById(R.id.tvDialogUpdateVersions);
         TextView tvApkSize = view.findViewById(R.id.tvDialogApkSize);
         TextView tvNotes = view.findViewById(R.id.tvDialogUpdateNotes);
+        android.widget.ScrollView svNotes = view.findViewById(R.id.svUpdateNotes);
         LinearLayout layoutProgress = view.findViewById(R.id.layoutDownloadProgress);
         ProgressBar pbDownload = view.findViewById(R.id.pbUpdateDownload);
         TextView tvProgressStatus = view.findViewById(R.id.tvDownloadProgressStatus);
+        TextView tvBrowserFallback = view.findViewById(R.id.tvDialogBrowserFallback);
         TextView btnLater = view.findViewById(R.id.btnDialogLater);
         TextView btnUpdateNow = view.findViewById(R.id.btnDialogUpdateNow);
 
@@ -346,10 +373,28 @@ public class MainActivity extends AppCompatActivity {
         String notes = release.getReleaseNotes().trim();
         tvNotes.setText(!notes.isEmpty() ? notes : "• Cải thiện hiệu năng, sửa lỗi và nâng cấp trải nghiệm.");
 
+        // Cap release notes ScrollView height cleanly so action buttons are always visible on phone & TV
+        int maxNotesHeightPx = (int) (148 * getResources().getDisplayMetrics().density);
+        int screenHeightPx = getResources().getDisplayMetrics().heightPixels;
+        int cappedPx = Math.min(maxNotesHeightPx, (int) (screenHeightPx * 0.28f));
+        if (svNotes != null && cappedPx > 0) {
+            android.view.ViewGroup.LayoutParams lp = svNotes.getLayoutParams();
+            lp.height = cappedPx;
+            svNotes.setLayoutParams(lp);
+        }
+
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_KQBongDa_Dialog)
                 .setView(view)
                 .setCancelable(true)
                 .create();
+        activeUpdateDialog = dialog;
+
+        tvBrowserFallback.setOnClickListener(v -> {
+            String fallbackUrl = release.hasApkAsset()
+                    ? release.getApkDownloadUrl()
+                    : (!release.getHtmlUrl().isEmpty() ? release.getHtmlUrl() : AppUpdateManager.getRepoReleasesWebUrl());
+            openUrlInBrowser(fallbackUrl);
+        });
 
         btnLater.setOnClickListener(v -> {
             if (activeDownloadHandle != null) {
@@ -370,7 +415,8 @@ public class MainActivity extends AppCompatActivity {
 
             dialog.setCancelable(false);
             layoutProgress.setVisibility(View.VISIBLE);
-            pbDownload.setIndeterminate(release.getApkSizeBytes() <= 0);
+            tvBrowserFallback.setVisibility(View.GONE);
+            pbDownload.setIndeterminate(true);
             pbDownload.setProgress(0);
             tvProgressStatus.setText("Đang kết nối máy chủ GitHub...");
             btnUpdateNow.setEnabled(false);
@@ -383,17 +429,20 @@ public class MainActivity extends AppCompatActivity {
                         @Override
                         public void onProgress(long downloadedBytes, long totalBytes, int percent) {
                             if (isFinishing() || isDestroyed()) return;
-                            if (percent >= 0) {
+                            if (percent >= 0 && totalBytes > 0) {
                                 pbDownload.setIndeterminate(false);
                                 pbDownload.setProgress(percent);
                                 tvProgressStatus.setText("Đang tải... "
                                         + VersionComparator.formatFileSize(downloadedBytes)
                                         + " / " + VersionComparator.formatFileSize(totalBytes)
                                         + " (" + percent + "%)");
-                            } else {
+                            } else if (downloadedBytes > 0) {
                                 pbDownload.setIndeterminate(true);
                                 tvProgressStatus.setText("Đang tải... "
                                         + VersionComparator.formatFileSize(downloadedBytes));
+                            } else {
+                                pbDownload.setIndeterminate(true);
+                                tvProgressStatus.setText("Đang kết nối máy chủ GitHub...");
                             }
                         }
 
@@ -401,6 +450,7 @@ public class MainActivity extends AppCompatActivity {
                         public void onComplete(File apkFile) {
                             activeDownloadHandle = null;
                             if (isFinishing() || isDestroyed()) return;
+                            pendingInstallVersion = release.getVersionName();
                             dialog.dismiss();
                             requestInstallApk(apkFile);
                         }
@@ -417,16 +467,21 @@ public class MainActivity extends AppCompatActivity {
                             activeDownloadHandle = null;
                             if (isFinishing() || isDestroyed()) return;
                             dialog.setCancelable(true);
+                            pbDownload.setIndeterminate(false);
                             btnUpdateNow.setEnabled(true);
                             btnUpdateNow.setAlpha(1f);
                             btnUpdateNow.setText("Thử tải lại");
                             btnLater.setText("Đóng");
                             tvProgressStatus.setText("⚠️ " + errorMessage);
+                            tvBrowserFallback.setVisibility(View.VISIBLE);
                         }
                     });
         });
 
         dialog.setOnDismissListener(d -> {
+            if (activeUpdateDialog == dialog) {
+                activeUpdateDialog = null;
+            }
             if (activeDownloadHandle != null) {
                 activeDownloadHandle.cancel();
                 activeDownloadHandle = null;
@@ -434,6 +489,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         dialog.show();
+        btnUpdateNow.requestFocus();
     }
 
     private void requestInstallApk(File apkFile) {
@@ -443,16 +499,33 @@ public class MainActivity extends AppCompatActivity {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !AppUpdateManager.canInstallPackages(this)) {
             pendingInstallApkFile = apkFile;
+            AppUpdateManager.savePendingInstallApk(this, apkFile, pendingInstallVersion);
             new AlertDialog.Builder(this)
                     .setTitle("Cấp quyền cài đặt bản cập nhật")
                     .setMessage("Android yêu cầu cho phép \"KQ Bóng Đá\" cài ứng dụng từ nguồn này để hoàn tất tự cập nhật.")
-                    .setPositiveButton("Mở Cài đặt", (d, w) ->
-                            unknownSourcesLauncher.launch(AppUpdateManager.buildUnknownSourcesSettingsIntent(this)))
-                    .setNegativeButton("Để sau", null)
+                    .setPositiveButton("Mở Cài đặt", (d, w) -> launchUnknownSourcesSettings())
+                    .setNegativeButton("Để sau", (d, w) -> {
+                        pendingInstallApkFile = null;
+                        AppUpdateManager.clearPendingInstallApk(this);
+                    })
                     .show();
             return;
         }
         launchInstallerOrWarn(apkFile);
+    }
+
+    private void launchUnknownSourcesSettings() {
+        try {
+            unknownSourcesLauncher.launch(AppUpdateManager.buildUnknownSourcesSettingsIntent(this));
+        } catch (Exception e) {
+            try {
+                unknownSourcesLauncher.launch(AppUpdateManager.buildGenericUnknownSourcesFallbackIntent());
+            } catch (Exception e2) {
+                Toast.makeText(this,
+                        "Vui lòng vào Cài đặt > Ứng dụng > Quyền đặc biệt > Cài ứng dụng không rõ nguồn gốc để cấp quyền.",
+                        Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void launchInstallerOrWarn(File apkFile) {
